@@ -10,7 +10,7 @@ party size, or phones the restaurant for you in its own language.
 The app is themed on the game *The Red Strings Club*: **Brandeis** (the AI agent) talks to you,
 and **Donovan**, the bartender, speaks for the restaurant side.
 
-BSAN 440 final project · Joshua Meschke
+BSAN400 final project · Joshua Meschke
 
 **Deployed app:** _add your Streamlit Cloud link here_
 
@@ -23,15 +23,27 @@ BSAN 440 final project · Joshua Meschke
 | Read any restaurant guide PDF into a table + search index | `read_restaurant_guide` (Claude extracts the rows; FastEmbed + FAISS index the text) |
 | Answer open questions from the guide ("somewhere cozy with a great wine list") | `search_guide` (RAG) |
 | Filter by neighborhood, cuisine, price or keyword | `search_restaurants` |
-| Check opening hours, phone and how a place takes bookings | `look_up_restaurants` (Google Places API + the restaurant's own homepage) |
+| Check real opening hours, phone and how a place takes bookings | `look_up_restaurants` (Google Places API + the restaurant's own homepage) |
 | Give a booking link pre-filled with date, time and party size | `booking_link` (OpenTable); Resy/Tock/SevenRooms links open as is |
 | Phone a restaurant in its own language and report back | `prepare_call` + the 📞 Call screen (Twilio ConversationRelay) |
 | Get dates and time windows right | `check_date`, `fit_time_window` |
 | Add a restaurant that isn't in the guide | `add_restaurant`, `save_booking_link` |
+| Keep a notebook of confirmed bookings | `add_to_notebook` (bookings you tell Brandeis about); calls that end in a booking are added automatically |
 
-**Donovan isn't an AI.** His lines come from Python (`donovan.py`) filled in only from tool
+**Donovan isn't an AI.** His lines are plain Python (`donovan.py`) filled in only from tool
 results, so he can never invent a fact. Brandeis (Claude) handles the conversation; Donovan
 reports what the data says.
+
+### The notebook
+
+The 📓 Notebook tab lists every booking that's actually done, each labeled with where it came from:
+- *(booked by phone)*: a call ended with the restaurant confirming. The app writes it in on its own.
+- *(you told Brandeis)*: you booked it yourself (e.g. through Donovan's link) or the restaurant
+  confirmed it to you, and you told Brandeis. He checks the date first, logs only the details you
+  gave him, and won't add the same booking twice.
+
+Brandeis never marks something as booked from a link or a request alone, only from a call
+result or from you.
 
 ## Files
 
@@ -70,7 +82,7 @@ reports what the data says.
    .venv\Scripts\activate        (Windows)   or   source .venv/bin/activate   (Mac/Linux)
    python -m pip install -r requirements.txt
    ```
-2. Create a `.env` file next to `app.py`:
+2. Create a `.env` file next to `app.py` (it's in `.gitignore` and never committed):
    ```
    ANTHROPIC_API_KEY=...
    GOOGLE_PLACES_API_KEY=...
@@ -99,7 +111,8 @@ returned, and the guide chunks retrieved.
 
 ## Deployed app
 
-The deployed app (Streamlit Community Cloud) has every feature **except phone calls**. A call needs
+The deployed app (Streamlit Community Cloud) has every feature **except phone calls**, including the
+notebook (log a booking by telling Brandeis you made it). A call needs
 `call_server.py` and ngrok running on the developer's computer, so calls are shown in the live demo.
 The deployed app only has `ANTHROPIC_API_KEY` and `GOOGLE_PLACES_API_KEY` in its Streamlit secrets;
 the Twilio keys are left out on purpose, so nobody with the link can place calls.
@@ -112,7 +125,7 @@ the Twilio keys are left out on purpose, so nobody with the link can place calls
 - **No scraping of booking platforms.** OpenTable, Resy and Tock don't allow bots to read their
   availability. Brandeis builds a link to the restaurant's real booking page and the user books
   there. Restaurant homepages are read only where their `robots.txt` allows, with an honest user agent.
-- Each browser session gets its own restaurant table, index and call (no data shared between users).
+- Each browser session gets its own restaurant table, index, call and notebook (no data shared between users).
 
 ## Credits
 

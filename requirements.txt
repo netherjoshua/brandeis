@@ -1,0 +1,14 @@
+streamlit
+langchain
+langchain-anthropic
+langchain-community
+python-dotenv
+pandas
+pypdf
+openpyxl
+faiss-cpu
+fastembed
+requests
+twilio
+fastapi
+uvicorn

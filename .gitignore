@@ -1,0 +1,21 @@
+# Secrets:
+.env
+.streamlit/secrets.toml
+
+# Virtual environment and Python caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Made by the app while it runs: saved guides, search indexes, call transcripts
+data/
+# Copies of the music and sound effects that the app makes for the browser
+static/
+
+# Editor and system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,3 @@
+[server]
+# lets the page play the soundtrack and sound effects from the static/ folder
+enableStaticServing = true

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 120" width="560" height="120">
+  <defs>
+    <filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- red string loop -->
+  <path d="M20 78 C 40 20, 100 20, 92 60 C 86 92, 44 88, 52 58 C 60 30, 110 40, 130 70"
+        fill="none" stroke="#ff3b5c" stroke-width="5" stroke-linecap="round" filter="url(#glow)"/>
+  <!-- wordmark -->
+  <text x="150" y="70" font-family="'Courier New', monospace" font-size="54" font-weight="700"
+        letter-spacing="10" fill="#4ff5d2" filter="url(#glow)">BRANDEIS</text>
+  <text x="153" y="100" font-family="'Courier New', monospace" font-size="15"
+        letter-spacing="4" fill="#ff9fb3">RESERVATIONS · TWILIO</text>
+</svg>

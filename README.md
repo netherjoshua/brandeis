@@ -111,11 +111,13 @@ returned, and the guide chunks retrieved.
 
 ## Deployed app
 
-The deployed app (Streamlit Community Cloud) has every feature **except phone calls**, including the
-notebook (log a booking by telling Brandeis you made it). A call needs
+**To try it:** upload `sample_data/kansas_city_guide.pdf` in the sidebar (Eater's Kansas City guide).
+Brandeis reads it in about 40 seconds.
+
+The deployed app (Streamlit Community Cloud) has every feature **except phone calls**, A call needs
 `call_server.py` and ngrok running on the developer's computer, so calls are shown in the live demo.
 The deployed app only has `ANTHROPIC_API_KEY` and `GOOGLE_PLACES_API_KEY` in its Streamlit secrets;
-the Twilio keys are left out on purpose, so nobody with the link can place calls.
+the Twilio keys are left out on purpose, this is to prevent online users from phoning my personal number.
 
 ## Safety and fair use
 

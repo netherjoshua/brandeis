@@ -12,7 +12,7 @@ and **Donovan**, the bartender, speaks for the restaurant side.
 
 BSAN400 final project · Joshua Meschke
 
-**Deployed app:** _add your Streamlit Cloud link here_
+**Deployed app:** https://brandeis-bsan400-restaurantagent-jm.streamlit.app/
 
 ---
 

@@ -37,6 +37,7 @@ _SESSION_DEFAULTS = {
                       "last_change": None},
     "current_index": {"vectorstore": None},
     "current_call": {"request": None},
+    "notebook": {"entries": []},
 }
 _active_session = contextvars.ContextVar("brandeis_session", default=None)
 _local_session = {}
@@ -70,6 +71,7 @@ uploaded_guide = _PerSession("uploaded_guide")
 current_table = _PerSession("current_table")
 current_index = _PerSession("current_index")
 current_call = _PerSession("current_call")
+notebook = _PerSession("notebook")
 
 # For Claude has failed me, FastEmbed to the rescue
 EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -828,3 +830,69 @@ def prepare_call(restaurant: str, day: str, start: str, end: str, party_size: in
     current_table["last_change"] = ("call_ready", request)
     return {"call_lined_up": request,
             "next_step": "Tell the user to hit the 📞 Call button when they're ready. Nothing is booked yet."}
+
+
+# ---------- the notebook 12/11 ----------
+def get_notebook():
+    """Called by app.py: every booking in the notebook, oldest first."""
+    return notebook["entries"]
+
+
+def add_notebook_entry(entry):
+    """Put one booking in the notebook, unless the same restaurant, date and time is already there.
+    Used by add_to_notebook (bookings the user tells Brandeis about) and app.py (bookings from a call)."""
+    for old in notebook["entries"]:
+        if (old["restaurant"].lower(), old["day"], old["time"]) == (entry["restaurant"].lower(), entry["day"], entry["time"]):
+            return False
+    notebook["entries"].append(entry)
+    return True
+
+
+@tool
+def add_to_notebook(restaurant: str, day: str, time: str, party_size: int, name: str = "",
+                    confirmation: str = "", notes: str = ""):
+    """
+    Use this tool when the user tells you a reservation is DONE: they booked it themselves
+    (e.g. through Donovan's booking link) or the restaurant confirmed it to them.
+    It writes the booking in the notebook, marked as reported by the user.
+    Use check_date first so the date is right.
+
+    Arguments:
+    - restaurant: the restaurant's name
+    - day: the date as YYYY-MM-DD
+    - time: the booked time, e.g. '7pm'
+    - party_size: number of people
+    - name: the name on the reservation, if the user said it
+    - confirmation: a confirmation number, only if the user gave one
+    - notes: anything else the user mentioned (occasion, deposit, etc.), or ''
+
+    Returns a confirmation, or a message if it's already in the notebook.
+
+    Do NOT use it for a request that isn't booked yet, a call you only lined up, or a phone
+    call result (calls that end in a booking go in the notebook on their own).
+    Never fill in details the user didn't give you.
+    """
+    print(f"The agent is using add_to_notebook tool: {restaurant=} {day=} {time=} {party_size=}")
+    if not restaurant.strip():
+        return "I need the restaurant's name."
+    row = find_restaurant(restaurant)
+    restaurant = row["name"] if row else restaurant.strip()
+    try:
+        d = datetime.strptime(day.strip(), "%Y-%m-%d").date()
+        minutes = to_minutes(time)
+    except ValueError as error:
+        return f"Couldn't read that: {error}. Dates are YYYY-MM-DD, times like '7pm'."
+    if d < date.today():
+        return f"{d:%B %d, %Y} is in the past. Check the date with check_date."
+    if not 1 <= int(party_size) <= 20:
+        return "Party size should be between 1 and 20. Ask the user how many people."
+
+    entry = {"restaurant": restaurant, "day": d.isoformat(), "weekday": d.strftime("%A"),
+             "date_long": d.strftime("%B %d").replace(" 0", " "), "time": as_clock(minutes),
+             "party_size": int(party_size), "name": name.strip(), "confirmation": confirmation.strip(),
+             "notes": notes.strip(), "how": "you told Brandeis"}
+    if not add_notebook_entry(entry):
+        return f"{restaurant} on {entry['date_long']} at {entry['time']} is already in the notebook."
+    current_table["last_change"] = ("notebook", entry)
+    return {"added_to_notebook": entry,
+            "next_step": "Tell the user it's in the notebook. Donovan confirms right after you."}

@@ -20,9 +20,10 @@ except Exception:
 
 from brandeis_agent import create_chat_history, ask_brandeis
 from brandeis_tools import (set_uploaded_guide, get_current_table, table_to_excel, table_for_display,
-                            get_last_change, get_call_request, current_call, bind_session)
+                            get_last_change, get_call_request, current_call, bind_session,
+                            get_notebook, add_notebook_entry)
 from donovan import (review_table, review_new_restaurant, lookup_line, link_line,
-                     call_ready_line, call_result_line)
+                     call_ready_line, call_result_line, notebook_line)
 import brandeis_call as calls
 
 # =-=-=-=-=-=-=- assets -=-=-=-=-=-=-=-=-=
@@ -92,8 +93,6 @@ if "scene" not in st.session_state:
     st.session_state.scene = "bar"
 if "transition_count" not in st.session_state:
     st.session_state.transition_count = 0
-if "reservations" not in st.session_state:
-    st.session_state.reservations = []  # <-- SOLVED how to record reservations 12/2
 scene = st.session_state.scene
 
 
@@ -590,11 +589,23 @@ def say_animated(speaker, text=None, get_text=None):
 
 
 # Notebook page <-- SOLVED 12/2
+def notebook_row(entry):
+    """One booking in the notebook. Every detail comes from the entry, escaped for HTML."""
+    e = {k: html.escape(str(v)) for k, v in entry.items()}
+    line = f"<b>{e['restaurant']}</b> · {e['weekday']} {e['date_long']}, {e['time']} · party of {e['party_size']}"
+    extras = [f"under {e['name']}" if e["name"] else "",
+              f"confirmation {e['confirmation']}" if e["confirmation"] else "", e["notes"]]
+    extras = " · ".join(x for x in extras if x)
+    return f'<div class="entry">{line}{"<br>" + extras if extras else ""} <i>({e["how"]})</i></div>'
+
+
 def show_notebook():
-    if st.session_state.reservations:
-        rows = "".join(f'<div class="entry">{r}</div>' for r in st.session_state.reservations)
+    entries = get_notebook()
+    if entries:
+        rows = "".join(notebook_row(entry) for entry in entries)
     else:
-        rows = '<div class="entry empty">Nothing scheduled yet. Reservations Brandeis makes will show up here.</div>'
+        rows = ('<div class="entry empty">Nothing scheduled yet. Bookings from Brandeis\'s calls, '
+                'or ones you tell him about, show up here.</div>')
     notebook_bg = ASSETS / "notebook.png"
     bg = f"background-image: url('{data_url(notebook_bg)}');" if notebook_bg.exists() else "background: #c9b8c3;"
     st.markdown(f'<div class="notebook" style="{bg}"><h3>SCHEDULED</h3>{rows}</div>',
@@ -691,9 +702,11 @@ def finish_call(record, data, status):
     st.session_state.chat_history.append({"role": "donovan", "content": call_result_line(outcome)})
 
     if outcome == "booked":
-        st.session_state.reservations.append(
-            f"<b>{html.escape(request['restaurant'])}</b> · {request['weekday']} {request['date_long']}<br>"
-            f"{html.escape(summary)} <i>(by phone)</i>")
+        add_notebook_entry({"restaurant": request["restaurant"], "day": request["day"],
+                            "weekday": request["weekday"], "date_long": request["date_long"],
+                            "time": request["start"], "party_size": request["party_size"],
+                            "name": request["name"], "confirmation": "", "notes": summary,
+                            "how": "booked by phone"})
     if outcome in ("booked", "unavailable"):
         current_call["request"] = None
 
@@ -772,16 +785,16 @@ def call_panel():
     if request is None:
         say("brandeis", "Nobody to call yet. Head back to the bar and tell me who to call, and I'll line it up.")
         return
-    test_note = ("" if calls.real_calls_allowed()
+    missing = calls.missing_setup()
+    test_note = ("" if missing or calls.real_calls_allowed()
                  else '<div class="test">TEST MODE: this dials your own phone (MY_TEST_PHONE), not the restaurant.</div>')
     st.markdown(f'<div class="call-card"><b>{html.escape(request["restaurant"])}</b> · {html.escape(request["phone"])}<br>'
                 f'{html.escape(calls.describe_request(request))}<br>Notes: {html.escape(request["notes"])}'
                 f'{test_note}</div>', unsafe_allow_html=True)
-    missing = calls.missing_setup()
     if missing:
-        #
-        st.info("📞 Phone calls run in the live demo on the developer's computer! - Josh M "
-                f"server (call_server.py), ngrok and these settings: {', '.join(missing)}. See README.md.")
+        # will show the phone feature at presentation!
+        st.info("📞 Phone calls are shown in the presentation on Josh's computer. This online version "
+                "gets the call ready but can't dial. See README.md for how calls work.")
         return
     if st.button("📞 Dial", key="dial"):
         dialed = calls.number_to_dial(request["phone"])
@@ -871,6 +884,8 @@ else:
                 line = link_line(change[1])  # Donovan -> booking link
             elif change and change[0] == "call_ready":
                 line = call_ready_line(change[1])  # Call button ready
+            elif change and change[0] == "notebook":
+                line = notebook_line(change[1])  # booking the user reported -> notebook
             else:
                 ok, line = review_table(get_current_table()) 
             say_animated("donovan", line)

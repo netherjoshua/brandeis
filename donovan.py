@@ -199,3 +199,16 @@ def call_ready_line(request):
 def call_result_line(outcome):
     """Donovan reacts to how the call went."""
     return random.choice(CALL_RESULT_LINES.get(outcome, CALL_RESULT_LINES["other"]))
+
+
+# Notebook entries the user reports (brandeis_tools.add_to_notebook) 12/11
+NOTEBOOK_LINES = [
+    "Got it! {restaurant}, {weekday} {date_long}, {time}, party of {party_size}. It's in the notebook.",
+    "Attaboy. {restaurant}, {date_long} at {time}. Written down, nice and neat.",
+    "Bingo! I put {restaurant} in the notebook. {weekday} at {time}, party of {party_size}. Well done!",
+]
+
+
+def notebook_line(entry):
+    """Donovan confirms a booking went in the notebook. Every detail comes from the entry."""
+    return random.choice(NOTEBOOK_LINES).format(**entry)
